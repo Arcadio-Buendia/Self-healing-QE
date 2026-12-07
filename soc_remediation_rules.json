@@ -318,5 +318,30 @@
         "qe_troubleshooting"
       ]
     }
-  ]
+  ],
+  "watchdog_questions": {
+    "should_kill": {
+      "type": "noul",
+      "instructions": "pw.x is currently running. Inspect recent_scf_iterations (the last N SCF iterations) and current_input. Consult state.problem_catalog and previous_remediation_history. Decide whether pw.x should be killed now and restarted with a numerical remediation.",
+      "criteria": {
+        "true": "SCF is clearly oscillating, diverging (estimated scf accuracy jumping upward), or plateaued with no meaningful progress across the recent iterations, AND a supported numerical action applies.",
+        "false": "SCF has too few completed iterations yet (< 3), is steadily converging downward, or is making normal progress."
+      }
+    },
+    "strategy": {
+      "type": "choice",
+      "instructions": "If should_kill is true, select the best supported remediation strategy from actions (never repeat a failed edit). Otherwise select continue_running.",
+      "criteria": {
+        "switch_diagonalization_cg": "Persistent late-step c_bands or cdiaghg/rdiaghg failure with sensible geometry and pseudopotentials, or Davidson memory pressure. Try cg once if not already selected; it is slower. Early eigenvector warnings alone do not justify a change.",
+        "reduce_mixing_beta": "Estimated SCF accuracy is oscillating or plateaus due to charge sloshing in the spinor density.",
+        "switch_mixing_mode_local_tf": "Charge sloshing in an inhomogeneous system; require evidence QE >= 7.3 before choosing local-TF. With unknown/older version use reduce_mixing_beta or manual upgrade instead.",
+        "increase_maxstep": "SCF error is decreasing monotonically but ran out of iterations before reaching conv_thr.",
+        "abort": "Manual-review problem, unknown cause, missing action preconditions, unchanged parameter, or exhausted supported remedies. Do not retry the same ineffective edit.",
+        "increase_mixing_history": "Persistent SCF oscillations after gentler mixing; current mixing_ndim < 12 (absent means 8), with available RAM and no memory failure. Set history to 12 once.",
+        "reduce_mixing_history_memory": "Memory allocation failure associated with density mixing and mixing_ndim > 4 (absent means 8). Set to 4 once; do not increase history during memory failures.",
+        "reduce_davidson_workspace": "Davidson workspace memory pressure with diago_david_ndim explicitly greater than 2. Set to 2 once; not useful when already 2 or when diagonalization is cg.",
+        "continue_running": "Keep pw.x running; do not kill or modify parameters yet."
+      }
+    }
+  }
 }
