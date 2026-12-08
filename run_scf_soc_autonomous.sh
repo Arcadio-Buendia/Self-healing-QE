@@ -362,6 +362,7 @@ run_calculation() {
 
             if ! watchdog_check_with_typesafe "$struct" "$attempt_num" "${struct}.in" "${struct}.out" "$HELP_FILE" "$RULES_FILE" "$HISTORY_FILE"; then
                 echo "[$(date)] Watchdog killing $struct (PID $pw_pid) to apply remediation and retry."
+                [ -s "${struct}.out" ] && cp -f "${struct}.out" "${struct}.attempt_${attempt_num}.out"
                 kill -TERM "$pw_pid" 2>/dev/null || true
                 sleep 2
                 kill -KILL "$pw_pid" 2>/dev/null || true
@@ -387,6 +388,7 @@ run_calculation() {
         return 0
     else
         echo "[$(date)] $struct FAILED: Exit code $exit_code or convergence not achieved."
+        [ -s "${struct}.out" ] && cp -f "${struct}.out" "${struct}.attempt_${attempt_num}.out"
         return 1
     fi
 }
